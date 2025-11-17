@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ForgeFit — Gym Gear & Equipment</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-red">
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="#" id="nav-home">ForgeFit</a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link active" href="#" id="nav-products">Products</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" id="nav-about">About Us</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" id="nav-contact">Contact Us</a></li>
+        </ul>
+
+        <div class="d-flex align-items-center">
+          <button class="btn btn-outline-primary me-3 position-relative" id="cart-btn">
+            Cart <span id="cart-count" class="badge bg-danger ms-2">0</span>
+          </button>
+
+          <div id="auth-area">
+            <button class="btn btn-primary btn-sm" id="login-btn">Log in</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container my-5">
+    <section id="products-section">
+      <h1 class="mb-4">Products</h1>
+
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <input id="search-input" class="form-control" placeholder="Search products..." />
+        </div>
+        <div class="col-md-4">
+          <select id="sort-select" class="form-select">
+            <option value="default">Sort: Default</option>
+            <option value="price-asc">Price: Low → High</option>
+            <option value="price-desc">Price: High → Low</option>
+            <option value="alpha">Alphabetical</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="product-list" class="row" aria-live="polite"></div>
+    </section>
+
+    <section id="about-section" class="d-none">
+      <h1 class="mb-4">About ForgeFit</h1>
+      <div class="header-ribbon"></div>
+      <p>ForgeFit is dedicated to helping athletes, trainers and fitness enthusiasts build strength, endurance and confidence. We curate durable, pro-grade gym equipment — from barbells and racks to compact home solutions — so you can train harder and safer.</p>
+      <p>Our mission is simple: empower your fitness journey with gear that lasts. Whether you're outfitting a home gym or a commercial space, ForgeFit combines performance, value, and a passion for pushing limits. Train smart. Train fierce. Forge your best self.</p>
+    </section>
+
+    <!-- Admin product management (visible only to Admin role) -->
+    <section id="admin-section" class="d-none my-5">
+      <h1 class="mb-4">Admin — Product Management</h1>
+
+      <!-- Add product button -->
+      <div class="mb-3">
+        <button id="admin-add-btn" class="btn btn-primary">Add product</button>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-body">
+          <form id="admin-product-form" enctype="multipart/form-data">
+            <input type="hidden" id="admin-product-id">
+            <div class="row">
+              <div class="col-md-4 mb-2">
+                <input id="admin-name" class="form-control" placeholder="Product name" required>
+              </div>
+              <div class="col-md-4 mb-2">
+                <input id="admin-price" type="number" step="0.01" class="form-control" placeholder="Price" required>
+              </div>
+              <div class="col-md-4 mb-2">
+                <input id="admin-image" type="file" accept="image/*" class="form-control">
+              </div>
+              <div class="col-12 mb-2">
+                <textarea id="admin-desc" class="form-control" rows="2" placeholder="Description" required></textarea>
+              </div>
+            </div>
+            <div class="d-flex justify-content-end">
+              <button type="submit" id="admin-save-btn" class="btn btn-success me-2">Save Product</button>
+              <button type="button" id="admin-cancel-btn" class="btn btn-secondary">Clear</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="admin-products-list" class="row"></div>
+    </section>
+
+    <section id="contact-section" class="d-none">
+      <h1 class="mb-4">Contact Us</h1>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <h5>Get in touch</h5>
+          <p>Email: support@example.com</p>
+          <p>Phone: +1 555 123 4567</p>
+          <form id="contact-form">
+            <div class="mb-2"><input id="contact-name" class="form-control" placeholder="Your name"></div>
+            <div class="mb-2"><input id="contact-email" class="form-control" placeholder="Email"></div>
+            <div class="mb-2"><textarea id="contact-message" class="form-control" rows="4" placeholder="Message"></textarea></div>
+            <button class="btn btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+        <div class="col-md-6">
+          <h5>Our location</h5>
+          <!-- Google Maps embed (public) centered on a demo location -->
+          <div class="map-wrapper ratio ratio-16x9 shadow-sm">
+            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d24176.21916667436!2d-74.0059412!3d40.7127837!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNDDCsDQyJzQ2LjAiTiA3NMKwMDAnMjQuMSJX!5e0!3m2!1sen!2sus!4v1700320000000!5m2!1sen!2sus" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="my-5">
+
+    <section id="cart-section" class="mb-5 d-none">
+      <h2>Shopping Cart</h2>
+      <ul id="cart" class="list-group mb-3"></ul>
+      <p class="fw-bold">Total: $<span id="total">0.00</span></p>
+
+      <div id="checkout-form" class="card p-3" style="display:none;">
+        <h5>Checkout</h5>
+        <div class="mb-2"><input id="customer-name" class="form-control" placeholder="Full name"></div>
+        <div class="mb-2"><input id="customer-email" class="form-control" placeholder="Email"></div>
+        <div class="mb-2"><input id="customer-address" class="form-control" placeholder="Address"></div>
+        <button id="confirm-checkout" class="btn btn-success">Place Order</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Login Modal -->
+  <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Log in</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="login-form">
+            <div class="mb-2"><input id="login-email" class="form-control" placeholder="Email"></div>
+            <div class="mb-2"><input id="login-password" type="password" class="form-control" placeholder="Password"></div>
+            <div class="d-flex justify-content-end">
+              <button class="btn btn-primary" type="submit">Sign in</button>
+            </div>
+          </form>
+          <div class="mt-2 text-center small">Don't have an account? <a href="#" id="open-register-from-login">Create account</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register Modal -->
+  <div class="modal fade" id="registerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Register</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="register-form">
+            <div class="mb-2"><input id="register-name" class="form-control" placeholder="Full name" required></div>
+            <div class="mb-2"><input id="register-email" type="email" class="form-control" placeholder="Email" required></div>
+            <div class="mb-2"><input id="register-password" type="password" class="form-control" placeholder="Password (min 6 chars)" required></div>
+            <div class="mb-2">
+              <select id="register-role" class="form-select">
+                <option value="User">User</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+            <div class="d-flex justify-content-end">
+              <button class="btn btn-primary" type="submit">Create account</button>
+            </div>
+          </form>
+          <div class="mt-2 text-muted small">Note: allowing users to register as Admin is insecure for production. Use only for testing or promote via backend.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="script.js" defer></script>
+</body>
+</html>
