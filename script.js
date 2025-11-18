@@ -1,5 +1,5 @@
 // Frontend script integrated with backend API
-const API_BASE = 'http://localhost:5000/api'; // adjust if your backend runs elsewhere
+const API_BASE = 'https://b-1029.onrender.com/api'; // adjust if your backend runs elsewhere
 
 const productsLocal = [
   { name: 'Adjustable Dumbbell Set', description: 'Space-saving adjustable dumbbells 5–50 lb.', price: 199.99, imageUrl: 'https://images.unsplash.com/photo-1599058917219-6b7ef0a1d2a1?auto=format&fit=crop&w=800&q=60' },
@@ -82,12 +82,170 @@ function renderProducts(list = productsLocal) {
   });
 }
 
+let currentProductInModal = null;
+let productModal = null;
+
+// Initialize product modal after DOM loads
+function initProductModal() {
+  const modalEl = document.getElementById('productModal');
+  if (modalEl && !productModal) {
+    productModal = new bootstrap.Modal(modalEl);
+  }
+}
+
 function showProductModal(id) {
+  if (!productModal) initProductModal();
+  if (!productModal) return; // Fallback if modal not available
   const source = serverProducts || productsLocal;
   const p = source.find(x => String(x.id) === String(id));
   if (!p) return;
-  // simple alert-like view for demo
-  alert(`${p.name}\n\n${p.description || p.desc || ''}\n\nPrice: $${Number(p.price).toFixed(2)}`);
+  
+  currentProductInModal = p;
+  
+  // Populate modal
+  document.getElementById('product-modal-name').textContent = p.name;
+  document.getElementById('product-modal-price').textContent = `$${Number(p.price).toFixed(2)}`;
+  document.getElementById('product-modal-description').textContent = p.description || p.desc || 'No description available.';
+  document.getElementById('product-modal-image').src = p.imageUrl || p.img || p.image || '';
+  document.getElementById('product-qty-input').value = 1;
+  
+  // Show sticky add to cart container
+  updateStickyCartContainer(p);
+  document.getElementById('sticky-add-cart-container').classList.remove('d-none');
+  
+  // Show modal with animation
+  productModal.show();
+  
+  // Add entrance animation
+  setTimeout(() => {
+    document.querySelector('.product-modal-content').classList.add('modal-enter');
+  }, 10);
+}
+
+// Update sticky cart container with product info
+function updateStickyCartContainer(product) {
+  document.getElementById('sticky-cart-image').src = product.imageUrl || product.img || product.image || '';
+  document.getElementById('sticky-cart-name').textContent = product.name;
+  document.getElementById('sticky-cart-price').textContent = `$${Number(product.price).toFixed(2)}`;
+  document.getElementById('sticky-qty-input').value = 1;
+}
+
+// Setup product modal event listeners
+function setupProductModalListeners() {
+  const qtyDecrease = document.getElementById('product-qty-decrease');
+  const qtyIncrease = document.getElementById('product-qty-increase');
+  const modalAddCart = document.getElementById('product-modal-add-cart');
+  const stickyQtyDecrease = document.getElementById('sticky-qty-decrease');
+  const stickyQtyIncrease = document.getElementById('sticky-qty-increase');
+  const stickyAddCart = document.getElementById('sticky-add-cart-btn');
+  const productModalEl = document.getElementById('productModal');
+  
+  // Sync quantity inputs
+  const syncQtyInputs = () => {
+    const modalQty = document.getElementById('product-qty-input').value;
+    const stickyQty = document.getElementById('sticky-qty-input');
+    if (stickyQty) stickyQty.value = modalQty;
+  };
+  
+  const syncFromSticky = () => {
+    const stickyQty = document.getElementById('sticky-qty-input').value;
+    const modalQty = document.getElementById('product-qty-input');
+    if (modalQty) modalQty.value = stickyQty;
+  };
+  
+  if (qtyDecrease) {
+    qtyDecrease.addEventListener('click', () => {
+      const input = document.getElementById('product-qty-input');
+      const current = parseInt(input.value) || 1;
+      if (current > 1) {
+        input.value = current - 1;
+        syncQtyInputs();
+      }
+    });
+  }
+  
+  if (qtyIncrease) {
+    qtyIncrease.addEventListener('click', () => {
+      const input = document.getElementById('product-qty-input');
+      const current = parseInt(input.value) || 1;
+      if (current < 99) {
+        input.value = current + 1;
+        syncQtyInputs();
+      }
+    });
+  }
+  
+  if (stickyQtyDecrease) {
+    stickyQtyDecrease.addEventListener('click', () => {
+      const input = document.getElementById('sticky-qty-input');
+      const current = parseInt(input.value) || 1;
+      if (current > 1) {
+        input.value = current - 1;
+        syncFromSticky();
+      }
+    });
+  }
+  
+  if (stickyQtyIncrease) {
+    stickyQtyIncrease.addEventListener('click', () => {
+      const input = document.getElementById('sticky-qty-input');
+      const current = parseInt(input.value) || 1;
+      if (current < 99) {
+        input.value = current + 1;
+        syncFromSticky();
+      }
+    });
+  }
+  
+  if (modalAddCart) {
+    modalAddCart.addEventListener('click', () => {
+      if (!currentProductInModal) return;
+      const qty = parseInt(document.getElementById('product-qty-input').value) || 1;
+      addToCartWithQuantity(currentProductInModal.id, qty);
+      if (productModal) productModal.hide();
+      document.getElementById('sticky-add-cart-container').classList.add('d-none');
+    });
+  }
+  
+  if (stickyAddCart) {
+    stickyAddCart.addEventListener('click', () => {
+      if (!currentProductInModal) return;
+      const qty = parseInt(document.getElementById('sticky-qty-input').value) || 1;
+      addToCartWithQuantity(currentProductInModal.id, qty);
+      if (productModal) productModal.hide();
+      document.getElementById('sticky-add-cart-container').classList.add('d-none');
+    });
+  }
+  
+  if (productModalEl) {
+    productModalEl.addEventListener('hidden.bs.modal', () => {
+      document.getElementById('sticky-add-cart-container').classList.add('d-none');
+      currentProductInModal = null;
+    });
+  }
+}
+
+function addToCartWithQuantity(id, quantity = 1) {
+  const isAdmin = auth?.user && (auth.user.role === 'Admin' || auth.user.role === 'admin');
+  if (isAdmin) { 
+    alert('Admin accounts cannot add items to the cart. Use a regular user account to place orders.'); 
+    return; 
+  }
+
+  const prod = (serverProducts || productsLocal).find(p => String(p.id) === String(id));
+  if (!prod) return;
+  const pid = String(prod.id);
+  const item = cart.find(i => String(i.id) === pid);
+  if (item) {
+    item.qty += quantity;
+  } else {
+    cart.push({ id: pid, name: prod.name, price: Number(prod.price), qty: quantity });
+  }
+  saveCart();
+  renderCart();
+  
+  // Show success animation
+  showAddToCartSuccess(prod.name, quantity);
 }
 
 function saveCart() {
@@ -95,17 +253,29 @@ function saveCart() {
 }
 
 function addToCart(id) {
-  // Admins cannot add items to cart
-  const isAdmin = auth?.user && (auth.user.role === 'Admin' || auth.user.role === 'admin');
-  if (isAdmin) { alert('Admin accounts cannot add items to the cart. Use a regular user account to place orders.'); return; }
+  addToCartWithQuantity(id, 1);
+}
 
-  const prod = (serverProducts || productsLocal).find(p => String(p.id) === String(id));
-  if (!prod) return;
-  const pid = String(prod.id);
-  const item = cart.find(i => String(i.id) === pid);
-  if (item) item.qty += 1; else cart.push({ id: pid, name: prod.name, price: Number(prod.price), qty: 1 });
-  saveCart();
-  renderCart();
+function showAddToCartSuccess(productName, quantity) {
+  // Create success notification
+  const notification = document.createElement('div');
+  notification.className = 'add-to-cart-success';
+  notification.innerHTML = `
+    <div class="success-content">
+      <span class="success-icon">✅</span>
+      <span class="success-text">Added ${quantity} x ${productName} to cart!</span>
+    </div>
+  `;
+  document.body.appendChild(notification);
+  
+  // Animate in
+  setTimeout(() => notification.classList.add('show'), 10);
+  
+  // Remove after animation
+  setTimeout(() => {
+    notification.classList.remove('show');
+    setTimeout(() => notification.remove(), 300);
+  }, 2000);
 }
 
 function removeFromCart(id) {
@@ -211,6 +381,10 @@ document.getElementById('confirm-checkout').addEventListener('click', async () =
     document.getElementById('customer-name').value = '';
     document.getElementById('customer-email').value = '';
     document.getElementById('customer-address').value = '';
+    // Refresh user orders after placing order
+    if (auth?.user && !(auth.user.role === 'Admin' || auth.user.role === 'admin')) {
+      renderUserOrders();
+    }
   } catch (err) {
     console.error(err);
     alert('There was an error placing the order.');
@@ -224,7 +398,23 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value.trim();
-  if (!email || !password) { alert('Provide email and password'); return; }
+  const errorMsg = document.getElementById('login-error-message');
+  const submitBtn = document.getElementById('login-submit-btn');
+  const emailInput = document.getElementById('login-email');
+  const passwordInput = document.getElementById('login-password');
+  
+  // Hide previous errors
+  errorMsg.classList.add('d-none');
+  
+  if (!email || !password) {
+    showLoginError('Please provide both email and password');
+    shakeInputs([emailInput, passwordInput]);
+    return;
+  }
+
+  // Add loading state
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Signing in...';
 
   try {
     const res = await fetch(`${API_BASE}/auth/login`, {
@@ -239,14 +429,45 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     localStorage.setItem('auth', JSON.stringify(auth));
     loginModal.hide();
     updateAuthUI();
+    // Show welcome message
+    showWelcomeMessage(data.user);
     // fetch server products after login
     const list = await fetchProductsFromServer();
     renderProducts(list);
+    // Clear form
+    document.getElementById('login-form').reset();
   } catch (err) {
     console.error(err);
-    alert('Login failed: ' + (err.message || 'unknown'));
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = 'Sign in';
+    
+    if (err.message.includes('Failed to fetch') || err.message.includes('ERR_CONNECTION_REFUSED')) {
+      showLoginError('Cannot connect to server. Please make sure the backend server is running on http://localhost:5000');
+    } else {
+      const errorText = err.message.toLowerCase();
+      if (errorText.includes('invalid') || errorText.includes('incorrect') || errorText.includes('wrong') || errorText.includes('credentials')) {
+        showLoginError('Invalid email or password. Please check your credentials and try again.');
+        shakeInputs([emailInput, passwordInput]);
+        passwordInput.value = ''; // Clear password on error
+      } else {
+        showLoginError('Login failed: ' + (err.message || 'Unknown error'));
+      }
+    }
   }
 });
+
+function showLoginError(message) {
+  const errorMsg = document.getElementById('login-error-message');
+  errorMsg.textContent = message;
+  errorMsg.classList.remove('d-none');
+}
+
+function shakeInputs(inputs) {
+  inputs.forEach(input => {
+    input.classList.add('shake-input');
+    setTimeout(() => input.classList.remove('shake-input'), 500);
+  });
+}
 
 // Register modal logic
 const registerModalEl = document.getElementById('registerModal');
@@ -270,9 +491,29 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
   const email = document.getElementById('register-email').value.trim();
   const password = document.getElementById('register-password').value.trim();
   const role = document.getElementById('register-role').value;
+  const errorMsg = document.getElementById('register-error-message');
+  const submitBtn = document.getElementById('register-submit-btn');
+  const nameInput = document.getElementById('register-name');
+  const emailInput = document.getElementById('register-email');
+  const passwordInput = document.getElementById('register-password');
+  
+  // Hide previous errors
+  errorMsg.classList.add('d-none');
 
-  if (!name || !email || !password) { alert('Please fill all fields'); return; }
-  if (password.length < 6) { alert('Password too short'); return; }
+  if (!name || !email || !password) {
+    showRegisterError('Please fill in all fields');
+    shakeInputs([nameInput, emailInput, passwordInput].filter(i => !i.value.trim()));
+    return;
+  }
+  if (password.length < 6) {
+    showRegisterError('Password must be at least 6 characters long');
+    shakeInputs([passwordInput]);
+    return;
+  }
+
+  // Add loading state
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating account...';
 
   try {
     const res = await fetch(`${API_BASE}/auth/register`, {
@@ -289,12 +530,32 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
     document.getElementById('login-email').value = email;
     document.getElementById('login-password').value = '';
     loginModal.show();
+    document.getElementById('register-form').reset();
 
   } catch (err) {
     console.error(err);
-    alert('Registration failed: ' + (err.message || 'unknown'));
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = 'Create account';
+    
+    if (err.message.includes('Failed to fetch') || err.message.includes('ERR_CONNECTION_REFUSED')) {
+      showRegisterError('Cannot connect to server. Please make sure the backend server is running on http://localhost:5000');
+    } else {
+      const errorText = err.message.toLowerCase();
+      if (errorText.includes('email') && errorText.includes('exist')) {
+        showRegisterError('This email is already registered. Please use a different email or try logging in.');
+        shakeInputs([emailInput]);
+      } else {
+        showRegisterError('Registration failed: ' + (err.message || 'Unknown error'));
+      }
+    }
   }
 });
+
+function showRegisterError(message) {
+  const errorMsg = document.getElementById('register-error-message');
+  errorMsg.textContent = message;
+  errorMsg.classList.remove('d-none');
+}
 
 // Attach login button to show modal
 function attachLoginButtons() {
@@ -320,6 +581,8 @@ function setAdminView(isAdmin) {
 }
 
 function updateAuthUI() {
+  const cartBtn = document.getElementById('cart-btn');
+  
   if (auth?.user) {
     authArea.innerHTML = `\n      <span class="me-2">Hello, <strong>${auth.user.name || auth.user.email}</strong></span>\n      <button class="btn btn-outline-secondary btn-sm" id="logout-btn">Log out</button>\n    `;
     document.getElementById('logout-btn').addEventListener('click', async () => {
@@ -328,23 +591,50 @@ function updateAuthUI() {
       showAdminSection(false);
       setAdminView(false);
       renderProducts(productsLocal);
+      // Hide user orders section and nav link
+      document.getElementById('user-orders-section').classList.add('d-none');
+      const navMyOrders = document.getElementById('nav-my-orders');
+      if (navMyOrders) navMyOrders.classList.add('d-none');
     });
 
     // show admin section when role is Admin
     const isAdmin = auth.user.role === 'Admin' || auth.user?.role === 'admin';
     showAdminSection(isAdmin);
     setAdminView(isAdmin);
+    
+    // Hide cart button for admins (they can't add to cart)
+    if (cartBtn) {
+      cartBtn.style.display = isAdmin ? 'none' : '';
+    }
+    
+    // Show "My Orders" nav link for regular users (not admins)
+    const navMyOrders = document.getElementById('nav-my-orders');
+    if (navMyOrders) {
+      navMyOrders.classList.toggle('d-none', isAdmin);
+    }
+    
     if (isAdmin) {
       // load admin products into admin UI
       renderAdminProducts();
       // load admin orders into admin UI
       renderAdminOrders();
+    } else {
+      // Load user orders for regular users
+      renderUserOrders();
     }
   } else {
     authArea.innerHTML = `<button class="btn btn-primary btn-sm" id="login-btn">Log in</button>`;
     attachLoginButtons();
     showAdminSection(false);
     setAdminView(false);
+    // Show cart button for non-logged in users
+    if (cartBtn) {
+      cartBtn.style.display = '';
+    }
+    // Hide user orders section and nav link
+    document.getElementById('user-orders-section').classList.add('d-none');
+    const navMyOrders = document.getElementById('nav-my-orders');
+    if (navMyOrders) navMyOrders.classList.add('d-none');
   }
 }
 
@@ -352,12 +642,23 @@ function updateAuthUI() {
 document.getElementById('nav-products').addEventListener('click', (e) => { e.preventDefault(); showSection('products'); });
 document.getElementById('nav-about').addEventListener('click', (e) => { e.preventDefault(); showSection('about'); });
 document.getElementById('nav-contact').addEventListener('click', (e) => { e.preventDefault(); showSection('contact'); });
+const navMyOrders = document.getElementById('nav-my-orders');
+if (navMyOrders) {
+  navMyOrders.addEventListener('click', (e) => { e.preventDefault(); showSection('my-orders'); });
+}
 document.getElementById('nav-home').addEventListener('click', (e) => { e.preventDefault(); showSection('products'); });
 
 function showSection(name) {
   document.getElementById('products-section').classList.toggle('d-none', name !== 'products');
   document.getElementById('about-section').classList.toggle('d-none', name !== 'about');
   document.getElementById('contact-section').classList.toggle('d-none', name !== 'contact');
+  const userOrdersSection = document.getElementById('user-orders-section');
+  if (userOrdersSection) {
+    userOrdersSection.classList.toggle('d-none', name !== 'my-orders');
+    if (name === 'my-orders' && auth?.user) {
+      renderUserOrders(); // Refresh orders when viewing
+    }
+  }
   cartSectionEl.classList.add('d-none');
 }
 
@@ -445,15 +746,31 @@ async function deleteSelectedAdmin() {
   const checks = Array.from(document.querySelectorAll('.admin-select:checked'));
   if (!checks.length) { showToast('No products selected'); return; }
   if (!confirm(`Delete ${checks.length} selected products?`)) return;
+  
+  // Animate selected rows
+  checks.forEach(check => {
+    const row = check.closest('tr');
+    if (row) row.classList.add('deleting-row');
+  });
+  
   try {
     const ids = checks.map(c => c.dataset.id);
     for (const id of ids) {
       await fetch(`${API_BASE}/products/${id}`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + auth.token } });
     }
+    
+    showAdminSuccessAnimation(`${checks.length} products deleted successfully! 🗑️`, 'delete');
     showToast('Selected products deleted');
-    renderAdminProducts();
-    const list = await fetchProductsFromServer(); renderProducts(list);
-  } catch (err) { console.error(err); showToast('Failed to delete selected'); }
+    
+    setTimeout(async () => {
+      renderAdminProducts();
+      const list = await fetchProductsFromServer(); 
+      renderProducts(list);
+    }, 500);
+  } catch (err) { 
+    console.error(err); 
+    showToast('Failed to delete selected'); 
+  }
 }
 
 async function exportAdminCSV() {
@@ -557,15 +874,33 @@ if (adminImageInput) adminImageInput.addEventListener('change', previewAdminImag
 // update deleteProductAdmin and admin form submit to use showToast and pulse effect
 async function deleteProductAdmin(id) {
   if (!confirm('Delete product?')) return;
+  
+  // Find the row to animate
+  const deleteBtn = document.querySelector(`button[data-id="${id}"][data-action="del"]`);
+  const row = deleteBtn ? deleteBtn.closest('tr') : null;
+  if (row) {
+    row.classList.add('deleting-row');
+  }
+  
   try {
     const res = await fetch(`${API_BASE}/products/${id}`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + auth.token } });
     if (!res.ok) throw new Error('Delete failed');
+    
+    // Show success animation
+    showAdminSuccessAnimation('Product deleted successfully!', 'delete');
     showToast('Product deleted');
-    renderAdminProducts();
-    // refresh public list
-    const list = await fetchProductsFromServer();
-    renderProducts(list);
-  } catch (err) { console.error(err); showToast('Delete failed'); }
+    
+    // Wait for animation then refresh
+    setTimeout(async () => {
+      renderAdminProducts();
+      const list = await fetchProductsFromServer();
+      renderProducts(list);
+    }, 500);
+  } catch (err) { 
+    console.error(err); 
+    if (row) row.classList.remove('deleting-row');
+    showToast('Delete failed'); 
+  }
 }
 
 // Admin product form submit
@@ -577,6 +912,7 @@ document.getElementById('admin-product-form').addEventListener('submit', async (
   const price = document.getElementById('admin-price').value;
   const desc = document.getElementById('admin-desc').value.trim();
   const imageInput = document.getElementById('admin-image');
+  const isEdit = !!id;
 
   const formData = new FormData();
   formData.append('name', name);
@@ -584,23 +920,71 @@ document.getElementById('admin-product-form').addEventListener('submit', async (
   formData.append('price', price);
   if (imageInput.files[0]) formData.append('image', imageInput.files[0]);
 
+  // Add loading state
+  const saveBtn = document.getElementById('admin-save-btn');
+  const originalText = saveBtn.innerHTML;
+  saveBtn.disabled = true;
+  saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
   try {
     const url = id ? `${API_BASE}/products/${id}` : `${API_BASE}/products`;
     const method = id ? 'PUT' : 'POST';
     const res = await fetch(url, { method, headers: { 'Authorization': 'Bearer ' + auth.token }, body: formData });
     if (!res.ok) throw new Error('Save failed');
-    // pulse save button briefly
-    const saveBtn = document.getElementById('admin-save-btn');
-    saveBtn.classList.add('pulse');
-    setTimeout(() => saveBtn.classList.remove('pulse'), 800);
-    showToast('Product saved');
+    
+    // Show success animation
+    showAdminSuccessAnimation(
+      isEdit ? 'Product updated successfully! 🎉' : 'Product added successfully! ✨', 
+      isEdit ? 'update' : 'add'
+    );
+    
+    // Animate form card
+    const formCard = document.querySelector('#admin-product-form').closest('.card');
+    if (formCard) {
+      formCard.classList.add('success-flash');
+      setTimeout(() => formCard.classList.remove('success-flash'), 1000);
+    }
+    
+    showToast(isEdit ? 'Product updated' : 'Product added');
     document.getElementById('admin-product-form').reset();
     document.getElementById('admin-product-id').value = '';
-    renderAdminProducts();
-    const list = await fetchProductsFromServer();
-    renderProducts(list);
-  } catch (err) { console.error(err); showToast('Save failed'); }
+    
+    // Refresh with animation
+    setTimeout(async () => {
+      renderAdminProducts();
+      const list = await fetchProductsFromServer();
+      renderProducts(list);
+    }, 500);
+  } catch (err) { 
+    console.error(err); 
+    showToast('Save failed'); 
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.innerHTML = originalText;
+  }
 });
+
+// Show admin success animation
+function showAdminSuccessAnimation(message, type = 'add') {
+  const animation = document.createElement('div');
+  animation.className = `admin-success-animation admin-${type}-animation`;
+  animation.innerHTML = `
+    <div class="success-animation-content">
+      <div class="success-icon-large">${type === 'delete' ? '🗑️' : type === 'update' ? '✏️' : '✨'}</div>
+      <div class="success-message">${message}</div>
+    </div>
+  `;
+  document.body.appendChild(animation);
+  
+  // Trigger animation
+  setTimeout(() => animation.classList.add('show'), 10);
+  
+  // Remove after animation
+  setTimeout(() => {
+    animation.classList.remove('show');
+    setTimeout(() => animation.remove(), 500);
+  }, 2000);
+}
 
 // cancel button clears form
 document.getElementById('admin-cancel-btn').addEventListener('click', () => {
@@ -747,7 +1131,306 @@ async function renderAdminOrders() {
   });
 }
 
+// Toast notification function
+function showToast(message) {
+  let toast = document.getElementById('toast-msg');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast-msg';
+    toast.className = 'toast-msg';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// Fetch and render user orders
+async function renderUserOrders() {
+  if (!auth?.token) return;
+  
+  const container = document.getElementById('user-orders-list');
+  if (!container) return;
+  
+  const isAdmin = auth?.user && (auth.user.role === 'Admin' || auth.user.role === 'admin');
+  if (isAdmin) return; // Don't show user orders for admins
+  
+  try {
+    const res = await fetch(`${API_BASE}/order/my-orders`, {
+      headers: { 'Authorization': 'Bearer ' + auth.token }
+    });
+    
+    if (!res.ok) throw new Error('Failed to fetch orders');
+    const orders = await res.json();
+    
+    container.innerHTML = '';
+    
+    if (!orders || orders.length === 0) {
+      container.innerHTML = `
+        <div class="col-12">
+          <div class="alert alert-info">
+            <h5>No orders yet</h5>
+            <p>You haven't placed any orders. Start shopping to see your orders here!</p>
+          </div>
+        </div>
+      `;
+      return;
+    }
+    
+    orders.forEach(order => {
+      const orderId = order._id || order.id || 'N/A';
+      const status = order.status || 'Pending';
+      const total = Number(order.total || 0).toFixed(2);
+      const createdAt = new Date(order.createdAt || order.created || Date.now()).toLocaleString();
+      const items = (order.items || []).map(i => 
+        `<div class="mb-1"><strong>${i.name || i.productName || 'Item'}</strong> - Qty: ${i.qty || i.quantity || 1} - $${Number(i.price || 0).toFixed(2)}</div>`
+      ).join('');
+      
+      // Status badge color
+      let statusClass = 'secondary';
+      const statusLower = (status || '').toLowerCase();
+      if (statusLower.includes('completed') || statusLower === 'completed') statusClass = 'success';
+      else if (statusLower.includes('processing') || statusLower === 'processing') statusClass = 'primary';
+      else if (statusLower.includes('cancelled') || statusLower === 'cancelled') statusClass = 'danger';
+      else if (statusLower.includes('pending') || statusLower === 'pending') statusClass = 'warning';
+      
+      const orderCard = document.createElement('div');
+      orderCard.className = 'col-md-6 mb-4';
+      const canReorder = statusLower.includes('completed') || statusLower.includes('cancelled');
+      orderCard.innerHTML = `
+        <div class="card h-100 shadow-sm order-card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Order #${orderId.substring(0, 8)}</strong>
+            <span class="badge bg-${statusClass}">${status}</span>
+          </div>
+          <div class="card-body">
+            <p class="mb-2"><strong>Date:</strong> ${createdAt}</p>
+            <p class="mb-2"><strong>Items:</strong></p>
+            <div class="mb-3">${items}</div>
+            <p class="mb-2"><strong>Total:</strong> <span class="text-primary fw-bold">$${total}</span></p>
+            ${order.address ? `<p class="mb-2"><small class="text-muted"><strong>Delivery Address:</strong> ${order.address}</small></p>` : ''}
+            ${order.email ? `<p class="mb-2"><small class="text-muted"><strong>Email:</strong> ${order.email}</small></p>` : ''}
+            <div class="mt-3 d-flex gap-2 flex-wrap">
+              <button class="btn btn-sm btn-outline-primary view-order-details" data-order-id="${orderId}">
+                📋 View Details
+              </button>
+              ${canReorder ? `<button class="btn btn-sm btn-primary reorder-btn" data-order-id="${orderId}">
+                🛒 Reorder
+              </button>` : ''}
+              ${statusLower.includes('pending') || statusLower.includes('processing') ? `
+              <button class="btn btn-sm btn-outline-danger cancel-order-btn" data-order-id="${orderId}">
+                ❌ Cancel Order
+              </button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      container.appendChild(orderCard);
+      
+      // Attach event listeners
+      const viewBtn = orderCard.querySelector('.view-order-details');
+      if (viewBtn) {
+        viewBtn.addEventListener('click', () => showOrderDetails(order));
+      }
+      
+      const reorderBtn = orderCard.querySelector('.reorder-btn');
+      if (reorderBtn) {
+        reorderBtn.addEventListener('click', () => reorderItems(order));
+      }
+      
+      const cancelBtn = orderCard.querySelector('.cancel-order-btn');
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', () => cancelOrder(orderId));
+      }
+    });
+  } catch (err) {
+    console.error('Error fetching user orders:', err);
+    container.innerHTML = `
+      <div class="col-12">
+        <div class="alert alert-warning">
+          <h5>Error loading orders</h5>
+          <p>Unable to fetch your orders. Please try refreshing.</p>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// Refresh orders button handler
+const refreshOrdersBtn = document.getElementById('refresh-orders-btn');
+if (refreshOrdersBtn) {
+  refreshOrdersBtn.addEventListener('click', () => {
+    const icon = document.getElementById('refresh-icon');
+    if (icon) {
+      icon.style.animation = 'spin 0.6s linear';
+      setTimeout(() => {
+        icon.style.animation = '';
+      }, 600);
+    }
+    renderUserOrders();
+    showToast('Orders refreshed');
+  });
+}
+
+// Show order details in a modal
+function showOrderDetails(order) {
+  const items = (order.items || []).map(i => 
+    `<tr>
+      <td>${i.name || i.productName || 'Item'}</td>
+      <td>${i.qty || i.quantity || 1}</td>
+      <td>$${Number(i.price || 0).toFixed(2)}</td>
+      <td>$${Number((i.price || 0) * (i.qty || i.quantity || 1)).toFixed(2)}</td>
+    </tr>`
+  ).join('');
+  
+  const details = `
+    <div class="order-details-modal">
+      <h5>Order #${(order._id || order.id || 'N/A').substring(0, 8)}</h5>
+      <p><strong>Status:</strong> <span class="badge bg-${getStatusClass(order.status)}">${order.status || 'Pending'}</span></p>
+      <p><strong>Date:</strong> ${new Date(order.createdAt || order.created || Date.now()).toLocaleString()}</p>
+      <p><strong>Total:</strong> $${Number(order.total || 0).toFixed(2)}</p>
+      ${order.address ? `<p><strong>Address:</strong> ${order.address}</p>` : ''}
+      ${order.email ? `<p><strong>Email:</strong> ${order.email}</p>` : ''}
+      <hr>
+      <h6>Items:</h6>
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>${items}</tbody>
+      </table>
+    </div>
+  `;
+  alert(details.replace(/<[^>]*>/g, '\n').replace(/\n+/g, '\n').trim());
+}
+
+function getStatusClass(status) {
+  const s = (status || '').toLowerCase();
+  if (s.includes('completed')) return 'success';
+  if (s.includes('processing')) return 'primary';
+  if (s.includes('cancelled')) return 'danger';
+  if (s.includes('pending')) return 'warning';
+  return 'secondary';
+}
+
+// Reorder items - add them back to cart
+function reorderItems(order) {
+  if (!order.items || order.items.length === 0) {
+    showToast('No items to reorder');
+    return;
+  }
+  
+  const itemsToAdd = order.items.map(item => ({
+    id: item.id || item.productId || '',
+    name: item.name || item.productName || 'Item',
+    price: Number(item.price || 0),
+    qty: item.qty || item.quantity || 1
+  }));
+  
+  itemsToAdd.forEach(item => {
+    const existing = cart.find(i => String(i.id) === String(item.id));
+    if (existing) {
+      existing.qty += item.qty;
+    } else {
+      cart.push({ id: item.id, name: item.name, price: item.price, qty: item.qty });
+    }
+  });
+  
+  saveCart();
+  renderCart();
+  showToast(`Added ${itemsToAdd.length} item(s) to cart!`);
+  
+  // Show cart section
+  cartSectionEl.classList.remove('d-none');
+  cartSectionEl.scrollIntoView({ behavior: 'smooth' });
+}
+
+// Cancel order
+async function cancelOrder(orderId) {
+  if (!confirm('Are you sure you want to cancel this order?')) return;
+  
+  try {
+    // Note: This would require a backend endpoint to cancel orders
+    // For now, we'll just show a message
+    showToast('Order cancellation feature coming soon. Please contact support.');
+    // In a real implementation, you would call:
+    // const res = await fetch(`${API_BASE}/order/${orderId}/cancel`, {
+    //   method: 'PUT',
+    //   headers: { 'Authorization': 'Bearer ' + auth.token }
+    // });
+  } catch (err) {
+    console.error(err);
+    showToast('Failed to cancel order');
+  }
+}
+
+// Welcome message function
+function showWelcomeMessage(user) {
+  // Remove any existing welcome message
+  const existing = document.querySelector('.welcome-message');
+  if (existing) existing.remove();
+
+  const isAdmin = user && (user.role === 'Admin' || user.role === 'admin');
+  const userName = user?.name || user?.email || 'Champion';
+  
+  // Different messages for users and admins
+  const messages = isAdmin 
+    ? {
+        icon: '⚡',
+        title: `Welcome Back, ${userName}!`,
+        subtitle: 'Ready to forge greatness? Let\'s manage the gym!'
+      }
+    : {
+        icon: '💪',
+        title: `Welcome Back, ${userName}!`,
+        subtitle: 'Time to forge your strength! Let\'s get those gains!'
+      };
+
+  const welcomeEl = document.createElement('div');
+  welcomeEl.className = 'welcome-message';
+  welcomeEl.innerHTML = `
+    <span class="welcome-icon">${messages.icon}</span>
+    <h3>${messages.title}</h3>
+    <p>${messages.subtitle}</p>
+  `;
+  
+  document.body.appendChild(welcomeEl);
+  
+  // Trigger animation
+  setTimeout(() => welcomeEl.classList.add('show'), 100);
+  
+  // Auto-hide after 4 seconds
+  setTimeout(() => {
+    welcomeEl.classList.remove('show');
+    setTimeout(() => welcomeEl.remove(), 500);
+  }, 4000);
+}
+
+// Add button click effects globally
+document.addEventListener('click', (e) => {
+  if (e.target.matches('button, .btn, [role="button"]')) {
+    const btn = e.target.closest('button, .btn, [role="button"]');
+    if (btn && !btn.disabled && !btn.classList.contains('no-click-effect')) {
+      btn.classList.add('btn-click-effect');
+      setTimeout(() => {
+        btn.classList.remove('btn-click-effect');
+      }, 200);
+    }
+  }
+});
+
 // Initialize
+initProductModal(); // Initialize product modal
+setupProductModalListeners(); // Setup product modal event listeners
 updateAuthUI();
 fetchProductsFromServer().then(list => renderProducts(list)).catch(() => renderProducts(productsLocal));
 renderCart();
